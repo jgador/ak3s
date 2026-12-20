@@ -176,6 +176,14 @@ func TestExecIsolationAndSecretRedaction(t *testing.T) {
 	if err != nil || string(out) != "stdin" {
 		t.Fatal(err)
 	}
+	out, err = (ExecRunner{}).Run(context.Background(), Command{
+		Name:       "/bin/sh",
+		Args:       []string{"-c", "printf 'header.payload.signature'; printf 'Warning: token lifetime shortened' >&2"},
+		StdoutOnly: true,
+	})
+	if err != nil || string(out) != "header.payload.signature" {
+		t.Fatalf("stdout-only command returned %q with error %v", out, err)
+	}
 }
 
 func TestExecCancellationStopsInstallerChildren(t *testing.T) {

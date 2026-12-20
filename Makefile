@@ -88,6 +88,7 @@ test-port-forward:
 	bash scripts/port-forward.test.sh
 
 # Print a temporary read-only Headlamp login token for the local K3s cluster.
+# DURATION=2h overrides the requested lifetime.
 headlamp-token:
 	@$(MAKE) --no-print-directory build >/dev/null
 	@bash scripts/headlamp-token.sh

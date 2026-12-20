@@ -39,7 +39,7 @@ Commands:
   upgrade   Apply this AK3S release's pinned versions; allow a safe K3s upgrade
   uninstall Remove local K3s and its data using the generated upstream script
   status    Read this node's state and cluster resources
-  headlamp-token Print a one-hour Headlamp viewer login token
+  headlamp-token Print a Headlamp viewer login token
   dashboard-snapshot Print sanitized live dashboard data as JSON (read only)
   config    Print merged configuration, or --defaults for embedded defaults
   render    Validate and render K3s, Helm values and Kubernetes resources
@@ -51,6 +51,7 @@ Options (after command):
   --output DIR     Write render results to a directory (render only)
   --defaults       Print embedded defaults (config only)
   --yes            Confirm local cluster and volume deletion (uninstall only)
+  --duration TIME  Requested token lifetime (headlamp-token only, default ` + defaultHeadlampTokenDuration + `)
 
 No cluster is selected from KUBECONFIG or the current kubectl context.
 `

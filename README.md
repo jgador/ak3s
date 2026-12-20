@@ -119,7 +119,7 @@ For a local AK3S test cluster, `make port-forward` forwards the dashboard and al
 three tool Services in the background. Open `http://127.0.0.1:5173` for the
 dashboard, including from Windows through WSL. Use `make port-forward-status`
 to check them and `make port-forward-stop` when finished. Node.js is only needed
-for frontend development. Run `sudo ak3s headlamp-token` for a one-hour viewer
+for frontend development. Run `sudo ak3s headlamp-token` to request a `12h` viewer
 login token, or `make headlamp-token` from a source checkout.
 See [local UI access](docs/operations.md#start-all-uis-for-local-testing)
 and [building the dashboard image](dashboard/README.md#build-and-deploy-local-source).

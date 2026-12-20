@@ -92,11 +92,15 @@ Headlamp still needs a viewer token. Generate it separately and keep it private:
 sudo ak3s headlamp-token
 ```
 
-This prints a new one-hour token for the `headlamp-viewer` service account in
-the local AK3S-managed K3s cluster. Paste it into Headlamp's login page.
+This requests a `12h` token for the `headlamp-viewer` service account in the
+local AK3S-managed K3s cluster. Paste it into Headlamp's login page.
 It uses `/etc/rancher/k3s/k3s.yaml`, does not read operator configuration, and
-does not save the token to a file. In a source checkout, `make headlamp-token`
-builds and runs `bin/ak3s headlamp-token`, asking for sudo access when needed.
+does not save the token to a file. To request a different lifetime, run
+`sudo ak3s headlamp-token --duration 2h`. Kubernetes sets the actual expiration.
+
+In a source checkout, `make headlamp-token` builds and runs `bin/ak3s headlamp-token`,
+asking for sudo access when needed. To request a `2h` token, run
+`make headlamp-token DURATION=2h`.
 
 ### Manual access and remote hosts
 

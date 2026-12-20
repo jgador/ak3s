@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"go.yaml.in/yaml/v3"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -28,6 +29,8 @@ type Command struct {
 	Env   []string
 	// IsolatedEnv excludes inherited network settings as well as application settings.
 	IsolatedEnv bool
+	// StdoutOnly discards stderr when the caller expects structured output.
+	StdoutOnly bool
 }
 
 // Runner abstracts process execution so tests can record commands without running them.
@@ -60,7 +63,14 @@ func (ExecRunner) Run(ctx context.Context, c Command) ([]byte, error) {
 	} else {
 		cmd.Env = cleanEnv(c.Env)
 	}
-	output, err := cmd.CombinedOutput()
+	var output []byte
+	var err error
+	if c.StdoutOnly {
+		cmd.Stderr = io.Discard
+		output, err = cmd.Output()
+	} else {
+		output, err = cmd.CombinedOutput()
+	}
 
 	// Do not print command output on failure: Helm and validation errors can contain Secrets.
 	if err != nil {
