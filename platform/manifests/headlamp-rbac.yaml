@@ -18,6 +18,26 @@ subjects:
     name: headlamp-viewer
     namespace: headlamp
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp-editor
+  namespace: headlamp
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ak3s-headlamp-editor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - kind: ServiceAccount
+    name: headlamp-editor
+    namespace: headlamp
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -41,4 +61,7 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: headlamp-viewer
+    namespace: headlamp
+  - kind: ServiceAccount
+    name: headlamp-editor
     namespace: headlamp

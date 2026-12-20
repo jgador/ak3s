@@ -86,7 +86,7 @@ reconnect automatically; rerun `make port-forward` after the cluster recovers.
 Keep the WSL test environment running while browsing. The status command checks
 local processes and listening ports, not cluster health.
 
-Headlamp still needs a viewer token. Generate it separately and keep it private:
+Headlamp requires a Kubernetes login token. Generate it separately and keep it private:
 
 ```bash
 sudo ak3s headlamp-token
@@ -101,6 +101,12 @@ does not save the token to a file. To request a different lifetime, run
 In a source checkout, `make headlamp-token` builds and runs `bin/ak3s headlamp-token`,
 asking for sudo access when needed. To request a `2h` token, run
 `make headlamp-token DURATION=2h`.
+
+Use `sudo ak3s headlamp-token --edit` to sign in as `headlamp-editor`. This
+account has the built-in Kubernetes `edit` role across namespaces. It can read
+and change Secrets and most workloads. After updating AK3S on an existing
+server, run `sudo ak3s apply` with your usual configuration to install the
+account and its binding before requesting an editor token.
 
 ### Manual access and remote hosts
 

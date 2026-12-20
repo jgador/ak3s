@@ -13,13 +13,14 @@ import (
 
 const defaultHeadlampTokenDuration = "12h"
 
-const headlampTokenUsage = `Usage: sudo ak3s headlamp-token [--duration TIME]
+const headlampTokenUsage = `Usage: sudo ak3s headlamp-token [--edit] [--duration TIME]
 
-Print a token for the read-only headlamp-viewer service account.
+Print a Headlamp login token. The default account has read-only access.
 Paste the token into Headlamp's login page. Keep it private.
 Uses only the local AK3S-managed server and does not save the token to a file.
 
 Options:
+  --edit           Use the editor account with access to Secrets and workload changes across namespaces
   --duration TIME  Requested token lifetime (default ` + defaultHeadlampTokenDuration + `)
 `
 
@@ -27,6 +28,7 @@ func (a *App) headlampToken(ctx context.Context, args []string) error {
 	f := flag.NewFlagSet("headlamp-token", flag.ContinueOnError)
 	f.SetOutput(a.Err)
 	f.Usage = func() { io.WriteString(a.Err, headlampTokenUsage) }
+	edit := f.Bool("edit", false, "use the editor account")
 	duration := f.String("duration", defaultHeadlampTokenDuration, "requested token lifetime")
 	if err := f.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -64,6 +66,10 @@ func (a *App) headlampToken(ctx context.Context, args []string) error {
 	if s.State == nil || (s.State.Schema != 1 && s.State.Schema != 2) || s.State.Node.Role != "server" || s.State.PendingUninstall || s.State.PendingRestart {
 		return errors.New("headlamp-token requires valid AK3S server state with no pending cluster operation")
 	}
+	account := "headlamp-viewer"
+	if *edit {
+		account = "headlamp-editor"
+	}
 	dir, err := os.MkdirTemp("", "ak3s-headlamp-token-")
 	if err != nil {
 		return err
@@ -72,12 +78,12 @@ func (a *App) headlampToken(ctx context.Context, args []string) error {
 	output, err := a.Runner.Run(ctx, Command{
 		Name: K3sPath,
 		Args: []string{"kubectl", "--kubeconfig", KubeconfigPath, "--cache-dir", dir,
-			"-n", "headlamp", "create", "token", "headlamp-viewer", "--duration=" + *duration, "--request-timeout=10s"},
+			"-n", "headlamp", "create", "token", account, "--duration=" + *duration, "--request-timeout=10s"},
 		IsolatedEnv: true,
 		StdoutOnly:  true,
 	})
 	if err != nil {
-		return fmt.Errorf("create Headlamp viewer token; check that the AK3S platform is installed: %w", err)
+		return fmt.Errorf("create Headlamp token for %s (check that the AK3S platform is installed and up to date): %w", account, err)
 	}
 	token := strings.TrimSpace(string(output))
 	parts := strings.Split(token, ".")

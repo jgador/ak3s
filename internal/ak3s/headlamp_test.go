@@ -51,19 +51,32 @@ func TestHeadlampTokenUsesLocalServerAndPrintsOnlyToken(t *testing.T) {
 	}
 }
 
-func TestHeadlampTokenUsesRequestedDuration(t *testing.T) {
-	app, host, _, _ := appFixture(t)
-	host.s = managedSnapshot(t, testConfig(t))
-	var command Command
-	app.Runner = runFunc(func(_ context.Context, cmd Command) ([]byte, error) {
-		command = cmd
-		return []byte("header.payload.signature\n"), nil
-	})
-	if err := app.Run(context.Background(), []string{"headlamp-token", "--duration", "2h"}); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(command.Args, "--duration=2h") {
-		t.Fatalf("token command did not request a 2h lifetime: %v", command.Args)
+func TestHeadlampTokenOptions(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		flags    []string
+		account  string
+		duration string
+	}{
+		{"viewer with override", []string{"--duration", "2h"}, "headlamp-viewer", "2h"},
+		{"editor", []string{"--edit"}, "headlamp-editor", "12h"},
+		{"editor with override", []string{"--edit", "--duration=2h"}, "headlamp-editor", "2h"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, host, _, _ := appFixture(t)
+			host.s = managedSnapshot(t, testConfig(t))
+			var command Command
+			app.Runner = runFunc(func(_ context.Context, cmd Command) ([]byte, error) {
+				command = cmd
+				return []byte("header.payload.signature\n"), nil
+			})
+			if err := app.Run(context.Background(), append([]string{"headlamp-token"}, tc.flags...)); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(command.Args, tc.account) || !slices.Contains(command.Args, "--duration="+tc.duration) {
+				t.Fatalf("token command did not request a %s token for %s: %v", tc.duration, tc.account, command.Args)
+			}
+		})
 	}
 }
 
@@ -151,8 +164,8 @@ func TestHeadlampTokenHelpAndFlagsDoNotInspectHost(t *testing.T) {
 			if (err == nil) != (args[0] == "--help") || host.inspections != 0 {
 				t.Fatal("help or invalid arguments inspected the host", err)
 			}
-			if args[0] == "--help" && (!strings.Contains(out.String(), "--duration TIME") || !strings.Contains(out.String(), "default 12h")) {
-				t.Fatal("token help is missing the duration option or default")
+			if args[0] == "--help" && (!strings.Contains(out.String(), "--edit") || !strings.Contains(out.String(), "--duration TIME") || !strings.Contains(out.String(), "default 12h")) {
+				t.Fatal("token help is missing an option or default")
 			}
 		})
 	}
