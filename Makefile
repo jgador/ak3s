@@ -12,7 +12,7 @@ COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS = -s -w -X github.com/jgador/ak3s/internal/ak3s.Version=$(VERSION) -X github.com/jgador/ak3s/internal/ak3s.Commit=$(COMMIT) -X github.com/jgador/ak3s/internal/ak3s.DashboardImage=$(DASHBOARD_IMAGE)
 
 # These names are tasks, so run them even if a file has the same name.
-.PHONY: build test verify release secrets-setup secrets-scan secrets-staged secrets-history test-secrets
+.PHONY: build test verify release secrets-setup gitleaks secrets-test
 .PHONY: dashboard-image install-local test-install-local port-forward port-forward-status port-forward-stop test-port-forward test-release
 .PHONY: headlamp-token test-postgres
 
@@ -47,16 +47,12 @@ test-release:
 secrets-setup:
 	bash scripts/install-git-hooks.sh
 
-secrets-scan:
-	bash scripts/check-secrets.sh
+# Scan the index and working tree, or select a mode with ARGS=staged or ARGS=history.
+gitleaks: export ARGS := $(ARGS)
+gitleaks:
+	bash scripts/check-secrets.sh "$$ARGS"
 
-secrets-staged:
-	bash scripts/check-secrets.sh staged
-
-secrets-history:
-	bash scripts/check-secrets.sh history
-
-test-secrets:
+secrets-test:
 	bash scripts/check-secrets.test.sh
 
 # Build the production dashboard image from the repository root.

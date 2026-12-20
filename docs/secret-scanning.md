@@ -22,7 +22,7 @@ From the repository root:
 ```bash
 gitleaks version
 make secrets-setup
-make secrets-scan
+make gitleaks
 ```
 
 Setup enables `.githooks/pre-commit` using this checkout's local
@@ -40,12 +40,14 @@ Gitleaks; `make verify` checks the shell syntax.
 
 ## Commands
 
-| Command                | Coverage                                                                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make secrets-scan`    | Full current index, tracked working files, and non-ignored untracked files, including hidden files.                                                        |
-| `make secrets-staged`  | Full index contents of staged additions and modifications, including renames and type changes. The pre-commit hook runs this check.                        |
-| `make secrets-history` | All commits reachable from local refs, including secrets removed in later commits. It does not fetch; shallow checkouts must fetch complete history first. |
-| `make test-secrets`    | Isolated tests using the installed Gitleaks CLI and Git hook.                                                                                              |
+| Command | Coverage |
+| --- | --- |
+| `make gitleaks` | Full current index, tracked working files, and non-ignored untracked files, including hidden files. |
+| `make gitleaks ARGS=staged` | Full index contents of staged additions and modifications, including renames and type changes. The pre-commit hook runs this check. |
+| `make gitleaks ARGS=history` | All commits reachable from local refs, including secrets removed in later commits. Fetch complete history before scanning a shallow checkout. |
+| `make secrets-test` | Isolated tests using the installed Gitleaks CLI and Git hook. |
+
+Pass `scan`, `staged`, or `history` through `ARGS`. Omitting `ARGS` selects `scan`.
 
 You can also run the scanner directly with
 `bash scripts/check-secrets.sh [scan|staged|history]`.

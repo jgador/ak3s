@@ -110,7 +110,7 @@ and are distributed under the MIT License.
 
 For [local secret scanning](docs/secret-scanning.md), use Bash, jq, and
 Gitleaks 8.30.1 or newer 8.x, then run `make secrets-setup` and
-`make secrets-scan`. The pre-commit hook checks staged content before each commit.
+`make gitleaks`. The pre-commit hook checks staged content before each commit.
 
 The [AK3S dashboard](dashboard/README.md) is deployed with the platform in
 namespace `ak3s`. It shows live cluster summaries, sanitized configuration, and

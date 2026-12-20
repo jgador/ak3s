@@ -18,9 +18,9 @@ token-only output, rejected responses, and temporary cache cleanup. They do not
 request real tokens.
 
 For local credential checks, follow [secret scanning](secret-scanning.md).
-`make test-secrets` runs isolated scanner and hook tests with Bash, jq, and
-Gitleaks 8.30.1 or newer 8.x. `make secrets-scan` checks the index and working
-files; `make secrets-history` checks the complete history available locally.
+`make secrets-test` runs isolated scanner and hook tests with Bash, jq, and
+Gitleaks 8.30.1 or newer 8.x. `make gitleaks` checks the index and working
+files. `make gitleaks ARGS=history` checks the complete history available locally.
 
 `make test-install-local` tests the local source installation helper with the
 real AK3S configuration parser and simulated Docker, K3s, and installation
