@@ -103,6 +103,11 @@ branches. Releases are published manually from a release branch. See
 [testing](docs/testing.md) and [releases and backports](docs/releases.md).
 Licensed under [MIT](LICENSE).
 
+The third-party skills in `.agents/skills/` are copyright © 2026 Emil Kowalski
+and are distributed under the MIT License.
+[Upstream source at `82d613b`](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95/skills) ·
+[Upstream MIT license](.agents/skills/emilkowalski-LICENSE.txt)
+
 For [local secret scanning](docs/secret-scanning.md), use Bash, jq, and
 Gitleaks 8.30.1 or newer 8.x, then run `make secrets-setup` and
 `make secrets-scan`. The pre-commit hook checks staged content before each commit.
