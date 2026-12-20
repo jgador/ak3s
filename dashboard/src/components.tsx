@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import type { Health } from "./types";
@@ -11,8 +11,8 @@ export function BrandMark() {
       fill="none"
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="11" fill="currentColor" />
-      <g stroke="#28382b" strokeWidth="2.3" strokeLinejoin="round">
+      <rect width="40" height="40" rx="10" fill="var(--primary)" />
+      <g stroke="var(--on-primary)" strokeWidth="2.3" strokeLinejoin="round">
         <path d="m20 8 11 6.5v12L20 33 9 26.5v-12L20 8Z" />
         <path d="m9 14.5 11 6.3 11-6.3M20 21v12M14.5 11.3l11 6.4v5.9" />
       </g>
@@ -20,43 +20,38 @@ export function BrandMark() {
   );
 }
 
-const healthLabels: Record<Health, string> = {
+type StatusKind = Health | "stale";
+
+const healthLabels: Record<StatusKind, string> = {
   healthy: "Healthy",
   degraded: "Needs attention",
   unknown: "Unknown",
+  stale: "Stale data",
 };
 
 export function Status({
   health,
   label,
-  subtle = false,
+  chip = false,
 }: {
-  health: Health;
+  health: StatusKind;
   label?: string;
-  subtle?: boolean;
+  chip?: boolean;
 }) {
   return (
-    <span
-      className={`status status-${health}${subtle ? " status-subtle" : ""}`}
-    >
-      <span className="status-dot" />
-      {label ?? healthLabels[health]}
+    <span className={`status status-${health}${chip ? " status-chip" : ""}`}>
+      <span className="status-dot" aria-hidden="true" />
+      <span>{label ?? healthLabels[health]}</span>
     </span>
   );
 }
 
 export function ExternalLinkButton({
   children,
-  className = "",
   ...props
 }: AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <a
-      {...props}
-      className={className}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
+    <a {...props} target="_blank" rel="noopener noreferrer">
       {children}
       <ExternalLink size={14} aria-hidden="true" />
       <span className="sr-only"> (opens in a new tab)</span>
@@ -91,15 +86,19 @@ export function CopyButton({
   return (
     <span className="copy-control">
       <button
-        className={
-          compact ? "icon-button copy-button" : "button button-secondary"
-        }
+        type="button"
+        className={compact ? "icon-button" : "button button-outlined"}
+        data-copied={result === "copied" ? "" : undefined}
         onClick={() => void copy()}
-        aria-label={result === "copied" ? "Copied" : label}
+        aria-label={label}
         title={result === "copied" ? "Copied" : label}
       >
-        {result === "copied" ? <CheckCheck size={15} /> : <Copy size={15} />}
-        {!compact && (result === "copied" ? "Copied" : label)}
+        {result === "copied" ? (
+          <Check size={16} aria-hidden="true" />
+        ) : (
+          <Copy size={16} aria-hidden="true" />
+        )}
+        {!compact && label}
       </button>
       <span
         className={result === "failed" ? "copy-error" : "sr-only"}
@@ -135,7 +134,7 @@ export function CodeBlock({
           .map((line, index) => {
             const match = /^(\s*[\w]+:)(.*)$/.exec(line);
             return (
-              <span className="code-line" key={index}>
+              <span key={index}>
                 {numbered && (
                   <span className="line-number" aria-hidden="true">
                     {index + 1}
@@ -161,10 +160,12 @@ export function CodeBlock({
 }
 
 export function SectionHeading({
+  id,
   title,
   description,
   children,
 }: {
+  id?: string;
   title: string;
   description?: string;
   children?: ReactNode;
@@ -172,19 +173,10 @@ export function SectionHeading({
   return (
     <div className="section-heading">
       <div>
-        <h2>{title}</h2>
+        <h2 id={id}>{title}</h2>
         {description && <p>{description}</p>}
       </div>
       {children}
     </div>
-  );
-}
-
-export function CheckItem({ children }: { children: ReactNode }) {
-  return (
-    <span className="check-item">
-      <Check size={14} aria-hidden="true" />
-      {children}
-    </span>
   );
 }

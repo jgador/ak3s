@@ -1,178 +1,111 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ArrowUpToLine,
-  Box,
-  Check,
-  ChevronDown,
-  CircleArrowUp,
-  ClipboardList,
-  Info,
-  Terminal,
-} from "lucide-react";
+import { Box, ChevronDown, CircleArrowUp, Info } from "lucide-react";
 import { useState } from "react";
-import { CodeBlock, CopyButton, ExternalLinkButton } from "./components";
+import { CodeBlock, CopyButton, ExternalLinkButton, SectionHeading } from "./components";
 import { docsUrl, releasesUrl, upgradeCommands } from "./data";
 import type { DashboardSnapshot } from "./types";
 
 export function Upgrade({ snapshot }: { snapshot: DashboardSnapshot }) {
   const [stepsOpen, setStepsOpen] = useState(false);
+  const availableVersion = snapshot.upgrade.availableVersion;
+
   return (
     <>
-      <div className="upgrade-banner">
-        <span className="upgrade-banner-icon">
-          <CircleArrowUp size={24} />
-        </span>
-        <div>
-          <h2>{snapshot.upgrade.availableVersion ? "A new version is available." : "Review cluster upgrades."}</h2>
-          <p>Review the release and plan your next AK3S upgrade.</p>
+      <section className="panel release-panel" aria-labelledby="release-title">
+        <div className="panel-heading">
+          <SectionHeading id="release-title" title="AK3S releases">
+            <ExternalLinkButton className="button button-text" href={releasesUrl}>
+              Browse releases
+            </ExternalLinkButton>
+          </SectionHeading>
         </div>
-        <span className="badge">{snapshot.upgrade.availableVersion ? "Update available" : "Not checked"}</span>
-      </div>
-      <div className="release-comparison">
-        <section className="panel release-card">
-          <div className="release-label">
-            <Box size={17} />
-            <span>Last attempted AK3S release</span>
-            <span className="badge">Current</span>
-          </div>
-          <h2>{snapshot.cluster.ak3sVersion}</h2>
-          <p>
-            AK3S on{" "}
-            <strong>{snapshot.cluster.name?.trim() || "Not available"}</strong>
-          </p>
-          <div className="release-detail">
-            <Check size={15} />
-            <span>K3s {snapshot.cluster.k3sVersion}</span>
-          </div>
-        </section>
-        <span className="release-arrow">
-          <ArrowRight size={20} />
-        </span>
-        <section className="panel release-card release-available">
-          <div className="release-label">
-            <ArrowUpToLine size={17} />
-            <span>Available version</span>
-            <span className="badge">{snapshot.upgrade.availableVersion ? "Available" : "Not checked"}</span>
-          </div>
-          <h2>{snapshot.upgrade.availableVersion ?? "Not checked"}</h2>
-          <p>Browse published releases before choosing an upgrade.</p>
-          <div className="release-detail">
-            <Info size={15} />
-            <span>Review the release's pinned component versions.</span>
-          </div>
-        </section>
-      </div>
-      <p className="demo-version-note">
-        <Info size={14} />
-        The AK3S version comes from the last installation attempt. Available releases are not checked automatically.
-      </p>
-      <section className="panel upgrade-plan">
-        <div className="upgrade-plan-heading">
-          <span className="guidance-icon">
-            <ClipboardList size={21} />
-          </span>
+        <dl className="release-comparison">
           <div>
-            <h2>Plan your AK3S upgrade.</h2>
-            <p>
-              Back up your cluster, install the target AK3S CLI, then review and
-              apply its pinned versions.
-            </p>
+            <dt><Box size={17} aria-hidden="true" /> Last attempted release</dt>
+            <dd className="release-version">{snapshot.cluster.ak3sVersion}</dd>
+            <dd>K3s <code>{snapshot.cluster.k3sVersion}</code></dd>
           </div>
-        </div>
+          <div>
+            <dt><CircleArrowUp size={17} aria-hidden="true" /> Available release</dt>
+            <dd className="release-version">{availableVersion ?? "Not checked"}</dd>
+            <dd>
+              {availableVersion
+                ? "Review its pinned component versions."
+                : "Check GitHub for published versions."}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <section className="panel upgrade-panel" aria-labelledby="upgrade-steps-title">
+        <SectionHeading
+          id="upgrade-steps-title"
+          title="Upgrade steps"
+          description="Back up the cluster, install the target CLI, and apply its pinned versions."
+        />
         <div className="upgrade-actions">
           <button
-            className="button button-primary"
+            type="button"
+            className="button button-filled"
             aria-expanded={stepsOpen}
             aria-controls="upgrade-steps"
             onClick={() => setStepsOpen(!stepsOpen)}
           >
-            <Terminal size={16} />
-            {stepsOpen ? "Hide upgrade steps" : "View upgrade steps"}
-            <ChevronDown className={stepsOpen ? "rotate-up" : ""} size={15} />
+            {stepsOpen ? "Hide steps" : "View steps"}
+            <ChevronDown className="disclosure-icon" size={16} aria-hidden="true" />
           </button>
           <ExternalLinkButton
-            className="button button-secondary"
-            href={releasesUrl}
+            className="button button-text"
+            href={`${docsUrl}/operations.md#apply-and-upgrade`}
           >
-            Browse releases
+            Upgrade guide
           </ExternalLinkButton>
         </div>
-        {stepsOpen && (
-          <div className="upgrade-steps" id="upgrade-steps">
-            <ol>
-              <li>
-                <div>
-                  <h3>Back up the cluster</h3>
-                  <p>
-                    Back up the datastore, server token, application volumes,
-                    and AK3S configuration. Verify that you can restore them.
-                  </p>
-                  <ExternalLinkButton
-                    className="text-link"
-                    href={`${docsUrl}/operations.md#backups`}
-                  >
-                    Backup guide
-                  </ExternalLinkButton>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>Install the target AK3S release</h3>
-                  <p>
-                    Choose a published release and install its CLI on the
-                    control-plane host. The upgrade command uses the installed
-                    CLI's pinned versions.
-                  </p>
-                  <ExternalLinkButton
-                    className="text-link"
-                    href="https://github.com/jgador/ak3s#install"
-                  >
-                    Release installation
-                  </ExternalLinkButton>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>Preview, apply, and check</h3>
-                  <p>
-                    Review the dry-run output before running the upgrade. Run
-                    each command separately.
-                  </p>
-                  <div className="command-heading">
-                    <span>On the cluster host</span>
-                    <CopyButton text={upgradeCommands} label="Copy commands" />
-                  </div>
-                  <CodeBlock code={upgradeCommands} />
-                </div>
-              </li>
-            </ol>
-            <div className="small-note">
-              <Info size={16} />
+        <div className="upgrade-steps" id="upgrade-steps" hidden={!stepsOpen}>
+          <ol>
+            <li>
+              <h3>Back up the cluster</h3>
               <p>
-                For multiple control-plane servers, upgrade one at a time and
-                check readiness and etcd quorum after each.
+                Back up the datastore, server token, application volumes, and
+                AK3S configuration. Verify that you can restore them.
               </p>
-            </div>
+              <ExternalLinkButton
+                className="text-link"
+                href={`${docsUrl}/operations.md#backups`}
+              >
+                Backup guide
+              </ExternalLinkButton>
+            </li>
+            <li>
+              <h3>Install the target AK3S release</h3>
+              <p>
+                Choose a published release and install its CLI on the
+                control-plane host. The upgrade command uses the installed
+                CLI’s pinned versions.
+              </p>
+              <ExternalLinkButton
+                className="text-link"
+                href="https://github.com/jgador/ak3s#install"
+              >
+                Release installation
+              </ExternalLinkButton>
+            </li>
+            <li>
+              <h3>Preview, apply, and check</h3>
+              <p>Run each command separately on the cluster host. Review the dry-run output before upgrading.</p>
+              <div className="command-heading">
+                <CopyButton text={upgradeCommands} label="Copy commands" />
+              </div>
+              <CodeBlock code={upgradeCommands} />
+            </li>
+          </ol>
+          <div className="notice">
+            <Info size={18} aria-hidden="true" />
+            <p>
+              For multiple control-plane servers, upgrade one at a time and
+              check readiness and etcd quorum after each.
+            </p>
           </div>
-        )}
+        </div>
       </section>
-      <div className="upgrade-bottom">
-        <p>
-          <Info size={15} />
-          Upgrades are performed through the AK3S CLI.
-        </p>
-        <ExternalLinkButton
-          className="text-link"
-          href={`${docsUrl}/operations.md#apply-and-upgrade`}
-        >
-          Read the upgrade guide
-        </ExternalLinkButton>
-      </div>
-      <a className="back-link" href="#/overview">
-        Back to overview
-        <ArrowUpRight size={14} />
-      </a>
     </>
   );
 }
