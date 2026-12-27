@@ -20,6 +20,7 @@ type Config struct {
 	ClusterName           string                    `yaml:"cluster_name"`
 	KubernetesAPIEndpoint string                    `yaml:"kubernetes_api_endpoint"`
 	TLSSANs               []string                  `yaml:"tls_sans"`
+	OIDC                  *OIDCConfig               `yaml:"oidc,omitempty"`
 	ACMEEmail             string                    `yaml:"acme_email"`
 	ACMEEnvironment       string                    `yaml:"acme_environment"`
 	StorageClass          string                    `yaml:"storage_class"`
@@ -153,6 +154,9 @@ func LoadConfig(overrides []byte) (Config, error) {
 	if err != nil {
 		return c, err
 	}
+	if err := checkOIDCTypes(given["oidc"]); err != nil {
+		return c, err
+	}
 	data, err := yaml.Marshal(Merge(base, given))
 	if err != nil {
 		return c, err
@@ -249,6 +253,14 @@ func (c Config) Validate() error {
 	n := c.Node
 	if n.Role != "server" && n.Role != "agent" {
 		return errors.New("node.role must be server or agent")
+	}
+	if c.OIDC != nil {
+		if n.Role != "server" {
+			return errors.New("oidc requires a server node")
+		}
+		if err := c.OIDC.validate(); err != nil {
+			return err
+		}
 	}
 	if n.Name != "" && !labelRE.MatchString(n.Name) {
 		return errors.New("node.name must be a DNS label")

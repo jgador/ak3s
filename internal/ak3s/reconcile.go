@@ -103,6 +103,7 @@ func reconcile(ctx context.Context, p Plan, b *Bundle, runner Runner, write func
 			return err
 		}
 	}
+	p.State.PreviousOIDCSHA256 = nil
 	if err = run("sysctl", "-p", SysctlPath); err != nil {
 		return err
 	}

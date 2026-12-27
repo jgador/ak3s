@@ -1,0 +1,21 @@
+# Copy to .github/workflows/deploy.yaml in the application repository.
+name: Deploy application
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    # Replace the reference with the reviewed full commit SHA of the AK3S release.
+    uses: example-owner/ak3s/.github/workflows/deploy.yaml@REPLACE_WITH_COMMIT_SHA
+    with:
+      namespace: application-a
+      path: kubernetes/yaml
+      method: yaml
+      timeout_seconds: 300

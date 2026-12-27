@@ -54,6 +54,12 @@ passwords, and checks the previous launch configuration. It
 does not read a kubeconfig or access a cluster. It is a separate target from
 `make verify` because it requires Docker.
 
+Run `python3 -B scripts/deploy_test.py` with Python 3.9+ for the offline
+deployment helper tests. CI runs them alongside verification. These use
+simulated token requests and kubectl processes. The separate
+[hosted OIDC test](runtime-testing.md#github-actions-oidc) requires a manual
+GitHub Actions run.
+
 ## Integration checks
 
 Validate real pinned downloads and Helm rendering without a cluster:

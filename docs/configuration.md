@@ -65,6 +65,29 @@ For a new cluster, leaving `node.name` unset is usually sufficient. If you set i
 
 `ak3s render --output DIR` exports configuration and manifests that may contain secrets. Keep those files private.
 
+## Optional OpenID Connect authentication
+
+The server-only `oidc` mapping configures one issuer. Omit the entire mapping
+to disable OIDC. An empty mapping is invalid. Authentication works independently
+of `platform` and does not grant application permissions. See the
+[GitHub Actions guide](github-actions-oidc.md) for an example and access commands.
+
+| Field | Meaning |
+| --- | --- |
+| `issuer_url` | Exact HTTPS issuer, including any path, without credentials, query or fragment |
+| `client_id` | Audience for this cluster |
+| `username_claim` | String claim identifying the user, for example `sub` or `repository_id` |
+| `username_prefix` | Required distinct prefix such as `github:`. Unprefixed and reserved system identities are rejected. |
+| `required_claims` | Optional mapping of string names to exact string values. Every entry must match. |
+
+Kubernetes uses the server's trusted root CAs, issuer discovery and the
+default RS256 signing algorithm. Use only public configuration values here.
+K3s may log these arguments. The dashboard omits the OIDC block. AK3S keeps
+a fingerprint of its generated arguments in the installation checkpoint
+and rejects existing unmanaged API server arguments. The access utility
+specifically targets GitHub.com repository identities. For another issuer
+manage RoleBindings independently with the configured username prefix.
+
 ## Control-plane redundancy
 
 For a new cluster using etcd, a distributed datastore, use `node.datastore: etcd` and an odd `node.server_count` of at least `3`. Run the same AK3S release locally on each server. Joining servers need a reachable `kubernetes_api_endpoint`, `node.join: true`, and `node.token_file` pointing to a private copy of the first server's `/var/lib/rancher/k3s/server/token` (mode `0600`).

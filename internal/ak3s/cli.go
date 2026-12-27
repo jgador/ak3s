@@ -19,16 +19,22 @@ import (
 // App connects CLI commands to host inspection, artifact preparation, and execution.
 // These dependencies can be replaced in tests without modifying a real host.
 type App struct {
-	Host     Host
-	Preparer Preparer
-	Runner   Runner
-	ReadFile func(string) ([]byte, error)
-	Out, Err io.Writer
+	Host             Host
+	Preparer         Preparer
+	Runner           Runner
+	ReadFile         func(string) ([]byte, error)
+	In               io.Reader
+	Out, Err         io.Writer
+	lookupRepository func(context.Context, string) (repositoryInfo, error)
 }
 
 // NewApp constructs the CLI with real host operations and the supplied output streams.
 func NewApp(out, err io.Writer) *App {
-	return &App{Host: NewNativeHost(), Preparer: NativePreparer{Downloads: HTTPDownloader{}, Runner: ExecRunner{}}, Runner: ExecRunner{}, ReadFile: os.ReadFile, Out: out, Err: err}
+	return &App{
+		Host: NewNativeHost(), Preparer: NativePreparer{Downloads: HTTPDownloader{}, Runner: ExecRunner{}},
+		Runner: ExecRunner{}, ReadFile: os.ReadFile, In: os.Stdin, Out: out, Err: err,
+		lookupRepository: lookupRepository,
+	}
 }
 
 const usage = `Usage: ak3s <command> [options]
@@ -39,6 +45,7 @@ Commands:
   upgrade   Apply this AK3S release's pinned versions; allow a safe K3s upgrade
   uninstall Remove local K3s and its data using the generated upstream script
   status    Read this node's state and cluster resources
+  access    Grant, list or revoke GitHub deployment access (see access --help)
   headlamp-token Print a Headlamp login token
   dashboard-snapshot Print sanitized live dashboard data as JSON (read only)
   config    Print merged configuration, or --defaults for embedded defaults
@@ -64,6 +71,9 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return err
 	}
 	command := args[0]
+	if command == "access" {
+		return a.access(ctx, args[1:])
+	}
 	if command == "headlamp-token" {
 		return a.headlampToken(ctx, args[1:])
 	}
