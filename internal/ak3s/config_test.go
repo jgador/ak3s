@@ -246,7 +246,7 @@ func TestK3sRendering(t *testing.T) {
 
 // FuzzLoadConfig checks that arbitrary bounded YAML input does not panic during configuration loading.
 func FuzzLoadConfig(f *testing.F) {
-	for _, s := range []string{"", "platform: false", "node: {role: agent}", "a: &a [*a]"} {
+	for _, s := range []string{"", "platform: false", "node: {role: agent}", "a: &a [*a]", githubOIDC, "oidc: {required_claims: {attempt: 1}}"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {

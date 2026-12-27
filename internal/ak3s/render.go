@@ -23,6 +23,9 @@ func K3sConfig(c Config, legacyToken string) ([]byte, error) {
 		v["token"] = legacyToken
 	}
 	if n.Role == "server" {
+		if c.OIDC != nil {
+			v[apiArgsKey] = c.OIDC.arguments()
+		}
 		v["disable"] = []string{"traefik"}
 		v["write-kubeconfig-mode"] = "0600"
 		v["secrets-encryption"] = true

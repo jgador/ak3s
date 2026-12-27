@@ -8,8 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"go.yaml.in/yaml/v3"
 )
 
 // Fixed paths restrict operations to the local AK3S-managed installation.
@@ -44,6 +42,10 @@ type State struct {
 
 	// A hash of the join credential detects edits to a token file without exposing it.
 	TokenSHA256 string `json:"token_sha256,omitempty"`
+	// The first checkpoint precedes the atomic config write. Either version
+	// can be on disk until the next checkpoint confirms the write.
+	OIDCSHA256         string  `json:"oidc_sha256,omitempty"`
+	PreviousOIDCSHA256 *string `json:"previous_oidc_sha256,omitempty"`
 }
 
 // Snapshot contains observed host state used to validate and compare planned changes.
@@ -141,13 +143,17 @@ func BuildPlan(c Config, pins Pins, s Snapshot, command string) (Plan, error) {
 			return p, errors.New("join token changed; restore the original token file before continuing")
 		}
 	}
+	old, err := mapping(s.Files[ConfigPath])
+	if err != nil {
+		return p, fmt.Errorf("read existing K3s config: %w", err)
+	}
+	_, previousOIDC, err := managedAPIArgs(old, s.State)
+	if err != nil {
+		return p, err
+	}
 	var legacyToken string
 	if previous := s.Files[ConfigPath]; len(previous) > 0 {
-		var old map[string]any
-		if err := yaml.Unmarshal(previous, &old); err != nil {
-			return p, fmt.Errorf("read existing K3s config: %w", err)
-		}
-		known := map[string]bool{}
+		known := map[string]bool{apiArgsKey: true}
 		for _, key := range []string{"node-name", "node-ip", "node-external-ip", "flannel-iface", "token", "token-file", "disable", "write-kubeconfig-mode", "secrets-encryption", "tls-san", "cluster-init", "server"} {
 			known[key] = true
 		}
@@ -258,6 +264,15 @@ func BuildPlan(c Config, pins Pins, s Snapshot, command string) (Plan, error) {
 		p.Actions = append(p.Actions, Action{"apply", "ClusterIssuers and role-based access control (RBAC)", "idempotent kubectl apply"})
 	}
 	p.State = State{PendingRestart: p.RunInstaller, Schema: 2, InstallerSHA256: pins.Installer.SHA256, AK3SVersion: Version, K3sVersion: pins.K3s, ClusterName: c.ClusterName, Node: c.Node, TokenSHA256: s.TokenSHA256}
+	p.State.OIDCSHA256 = argsFingerprint(c.OIDC.arguments())
+	if previousOIDC != p.State.OIDCSHA256 {
+		p.State.PreviousOIDCSHA256 = &previousOIDC
+		if c.OIDC == nil {
+			p.Warnings = append(p.Warnings, "removing OIDC authentication from this server")
+		} else {
+			p.Warnings = append(p.Warnings, "changing OIDC authentication on this server only. Use the same settings on all servers")
+		}
+	}
 	if s.State != nil {
 		p.State.GeneratedScripts = s.State.GeneratedScripts
 		p.State.ServiceSHA256 = s.State.ServiceSHA256

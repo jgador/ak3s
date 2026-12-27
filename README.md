@@ -58,6 +58,12 @@ The installer downloads the AK3S binary and verifies its checksum; Go and a repo
 
 For existing AK3S nodes, follow the [migration guide](docs/migration.md). See [the K3s lifecycle](docs/k3s-lifecycle.md) for the underlying workflow and [removal](docs/operations.md#removal) for deliberate cluster deletion.
 
+For [passwordless deployments from GitHub Actions](docs/github-actions-oidc.md),
+enable optional OpenID Connect (OIDC) authentication on the servers. Use
+`sudo ak3s access` to authorize repositories by ID in existing namespaces.
+The reusable workflow applies YAML or Kustomize manifests, then verifies
+Deployment rollouts using short-lived credentials.
+
 For an application, download [app.yaml](examples/app.yaml), change its hostname, point DNS to the VPS, and apply it:
 
 ```bash
@@ -83,6 +89,7 @@ The YAML files stay on your workstation; PostgreSQL and its data run on the VPS.
 - [WSL2 testing before a VPS deployment](docs/wsl-testing.md)
 - [Runtime testing on WSL2 or a VPS](docs/runtime-testing.md)
 - [Configuration](docs/configuration.md)
+- [GitHub Actions deployments and repository permissions](docs/github-actions-oidc.md)
 - [Optional applications and PostgreSQL](docs/applications.md)
 - [Access, upgrades, backups, and troubleshooting](docs/operations.md)
 - [Architecture and availability](docs/architecture.md)

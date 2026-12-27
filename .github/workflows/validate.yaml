@@ -15,6 +15,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make verify release
+      - run: python3 -B scripts/deploy_test.py
       - run: go test -tags integration -run 'TestPinned(Charts|Installer|K3sArtifacts)' -v ./internal/ak3s
       - uses: actions/upload-artifact@v4
         with:

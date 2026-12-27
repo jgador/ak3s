@@ -1,0 +1,63 @@
+name: Deploy to K3s
+on:
+  workflow_call:
+    inputs:
+      namespace:
+        required: true
+        type: string
+      path:
+        description: Manifest directory relative to the application repository
+        required: true
+        type: string
+      method:
+        description: yaml or kustomize
+        default: yaml
+        type: string
+      timeout_seconds:
+        description: Timeout for each Deployment rollout
+        default: 300
+        type: number
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the reusable workflow source
+        id: source
+        env:
+          JOB_CONTEXT: ${{ toJSON(job) }}
+        run: |
+          # Empty checkout inputs would select the caller's code for both checkouts.
+          repository=$(jq -er '.workflow_repository' <<< "$JOB_CONTEXT")
+          revision=$(jq -er '.workflow_sha' <<< "$JOB_CONTEXT")
+          [[ $repository =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+$ && $revision =~ ^[0-9a-f]{40}$ ]]
+          printf 'repository=%s\nrevision=%s\n' "$repository" "$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out application manifests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: application
+          persist-credentials: false
+      - name: Load deployment code from this workflow's revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ steps.source.outputs.repository }}
+          ref: ${{ steps.source.outputs.revision }}
+          path: tools
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Install verified kubectl
+        run: bash tools/scripts/deploy-kubectl.sh
+      - name: Apply manifests and verify rollouts
+        env:
+          KUBE_SERVER: ${{ vars.KUBE_SERVER }}
+          KUBE_CA_B64: ${{ vars.KUBE_CA_B64 }}
+          KUBE_AUDIENCE: ${{ vars.KUBE_AUDIENCE }}
+          DEPLOY_NAMESPACE: ${{ inputs.namespace }}
+          MANIFEST_PATH: ${{ inputs.path }}
+          DEPLOY_METHOD: ${{ inputs.method }}
+          ROLLOUT_TIMEOUT: ${{ inputs.timeout_seconds }}
+        run: python3 -I tools/scripts/deploy.py

@@ -297,3 +297,28 @@ remain. Test interrupted removal on another disposable copy, then repeat the
 same removal command. Do not accept a successful exit alone as evidence of
 network or mount cleanup. These live checks remain necessary before release;
 simulated tests and shell syntax checks do not prove runtime cleanup.
+
+## GitHub Actions OIDC
+
+In the AK3S repository, start a new manual run of
+[Test GitHub OIDC on disposable K3s](../.github/workflows/oidc-test.yaml)
+from a reviewed revision. Use a fresh dispatch for each attempt. The job
+installs the pinned server on a GitHub-hosted Ubuntu VM, verifies the
+loopback endpoint and test node, then enables OIDC. It uses a unique test
+audience and the current owner, actor and repository IDs. It needs no
+deployment variables, external cluster or saved credentials.
+
+Check for the initial denial before a grant, successful access after the
+grant, denial in another namespace and rejection of an incorrect audience.
+The job checks forbidden verbs, deploys the YAML and Kustomize examples,
+waits for the original token to expire and verifies that a fresh token works.
+It revokes access, changes a required claim and disables authentication,
+then checks administrator access and the surviving Deployment.
+
+The workflow and deployment helper must run on the same runner to use
+loopback. This tests the shared deployment script. To check the reusable
+workflow itself and external routing, call it from a separate test repository
+against a verified disposable endpoint using the
+[deployment guide](github-actions-oidc.md). Check both a permitted repository
+and an unbound one. Confirm a repeat apply leaves the service start time
+unchanged and that no token or administrator material appears in job logs.
